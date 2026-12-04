@@ -396,7 +396,7 @@ function(ollama_append_mingw_runtime_dlls output)
     endforeach()
 
     if(_runtime_dlls)
-        set(${output} ${${output}} ${_runtime_dlls} PARENT_SCOPE)
+        set(${output} ${_runtime_dlls} PARENT_SCOPE)
     endif()
 endfunction()
 
@@ -528,10 +528,6 @@ if(OLLAMA_RUNNER_DIR)
         # Find the actual ggml-cuda target to get its runtime dependencies
         if(TARGET ggml-cuda)
             install(TARGETS ggml-cuda
-                RUNTIME_DEPENDENCIES
-                    DIRECTORIES ${_cuda_redist_dir} ${CUDAToolkit_BIN_DIR} ${CUDAToolkit_LIBRARY_DIR}
-                    PRE_INCLUDE_REGEXES cublas cublasLt cudart
-                    PRE_EXCLUDE_REGEXES ".*"
                 RUNTIME DESTINATION "${_base_dest}/${OLLAMA_RUNNER_DIR}" COMPONENT llama-server
                 LIBRARY DESTINATION "${_base_dest}/${OLLAMA_RUNNER_DIR}" COMPONENT llama-server
             )
