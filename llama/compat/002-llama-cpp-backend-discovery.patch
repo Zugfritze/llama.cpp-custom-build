@@ -1,0 +1,41 @@
+diff --git a/ggml/src/ggml-backend-dl.cpp b/ggml/src/ggml-backend-dl.cpp
+index a65cf0090..f082e3025 100644
+--- a/ggml/src/ggml-backend-dl.cpp
++++ b/ggml/src/ggml-backend-dl.cpp
+@@ -7,7 +7,19 @@ dl_handle * dl_load_library(const fs::path & path) {
+     DWORD old_mode = SetErrorMode(SEM_FAILCRITICALERRORS);
+     SetErrorMode(old_mode | SEM_FAILCRITICALERRORS);
+ 
+-    HMODULE handle = LoadLibraryW(path.wstring().c_str());
++    std::error_code path_ec;
++    const fs::path full_path = fs::absolute(path, path_ec);
++    HMODULE handle = nullptr;
++    if (!path_ec) {
++        handle = LoadLibraryExW(
++            full_path.wstring().c_str(),
++            nullptr,
++            LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS
++        );
++    }
++    if (handle == nullptr) {
++        handle = LoadLibraryW(path.wstring().c_str());
++    }
+ 
+     SetErrorMode(old_mode);
+ 
+diff --git a/ggml/src/ggml-backend-reg.cpp b/ggml/src/ggml-backend-reg.cpp
+index c3bc92679..395b1f17f 100644
+--- a/ggml/src/ggml-backend-reg.cpp
++++ b/ggml/src/ggml-backend-reg.cpp
+@@ -490,6 +490,11 @@ static ggml_backend_reg_t ggml_backend_load_best(const char * name, bool silent,
+ #endif
+         // default search paths: executable directory, current directory
+         search_paths.push_back(get_executable_path());
++        const fs::path backend_dir = get_executable_path() / name_path;
++        std::error_code backend_dir_ec;
++        if (fs::is_directory(backend_dir, backend_dir_ec)) {
++            search_paths.push_back(backend_dir);
++        }
+         std::error_code cwd_ec;
+         const fs::path cwd = fs::current_path(cwd_ec);
+         if (cwd_ec) {
